@@ -20,6 +20,13 @@ jobs:
         run: |
           pip install -r requirements.txt
 
-      - name: Execute Deployment Script
-        run: |
-          python deploy.py
+      - name: Deploy to EC2
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USERNAME }}
+          key: ${{ secrets.EC2_KEY }}
+          script: |
+            cd /home/ec2-user/project
+            git pull
+            python3 app.py
