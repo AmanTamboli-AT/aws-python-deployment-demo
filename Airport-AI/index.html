@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Checkpoint AI — Image Screening</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0A0F1A;
+    --panel:#111A2B;
+    --panel-2:#0D1522;
+    --line:#22314A;
+    --line-soft:#1A2538;
+    --text:#E7ECF3;
+    --text-dim:#7C8AA0;
+    --scan:#45D8C6;
+    --scan-dim:#1C4E49;
+    --alert:#E85B4E;
+    --alert-dim:#4A231F;
+    --clear:#5FCB7A;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:28px 16px 60px;
+    background-image:
+      radial-gradient(circle at 50% -10%, rgba(69,216,198,0.08), transparent 45%);
+  }
+
+  /* ---- Header ---- */
+  .topbar{
+    width:100%;
+    max-width:760px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:14px 20px;
+    border:1px solid var(--line);
+    border-radius:10px;
+    background:var(--panel);
+    margin-bottom:22px;
+  }
+  .brand{display:flex;align-items:center;gap:10px;}
+  .brand-mark{
+    width:30px;height:30px;border-radius:7px;
+    background:linear-gradient(135deg,var(--scan),#1F8F81);
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Space Grotesk',sans-serif;font-weight:700;color:#03150F;font-size:15px;
+  }
+  .brand-text h1{font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:600;margin:0;letter-spacing:0.02em;}
+  .brand-text p{margin:0;font-size:11px;color:var(--text-dim);letter-spacing:0.08em;text-transform:uppercase;font-family:'IBM Plex Mono',monospace;}
+  .status-chip{
+    display:flex;align-items:center;gap:7px;
+    font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--clear);
+    letter-spacing:0.06em;
+  }
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--clear);box-shadow:0 0 0 0 rgba(95,203,122,0.6);
+    animation:pulse 2s infinite;}
+  @keyframes pulse{
+    0%{box-shadow:0 0 0 0 rgba(95,203,122,0.5);}
+    70%{box-shadow:0 0 0 6px rgba(95,203,122,0);}
+    100%{box-shadow:0 0 0 0 rgba(95,203,122,0);}
+  }
+
+  /* ---- Main console ---- */
+  .console{
+    width:100%;max-width:760px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:28px;
+  }
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--scan);
+    letter-spacing:0.12em;text-transform:uppercase;margin:0 0 6px;
+  }
+  h2{font-family:'Space Grotesk',sans-serif;font-size:24px;font-weight:600;margin:0 0 6px;}
+  .sub{color:var(--text-dim);font-size:14px;margin:0 0 24px;line-height:1.6;}
+
+  /* ---- Dropzone with viewfinder brackets ---- */
+  .dropzone{
+    position:relative;
+    border:1px solid var(--line-soft);
+    border-radius:12px;
+    background:var(--panel-2);
+    min-height:280px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    cursor:pointer;
+    overflow:hidden;
+    transition:border-color .2s ease, background .2s ease;
+  }
+  .dropzone:hover{border-color:var(--scan-dim);}
+  .dropzone.drag{border-color:var(--scan);background:#0F2420;}
+  .corner{position:absolute;width:22px;height:22px;border:2px solid var(--scan);opacity:0.85;}
+  .corner.tl{top:14px;left:14px;border-right:none;border-bottom:none;border-radius:4px 0 0 0;}
+  .corner.tr{top:14px;right:14px;border-left:none;border-bottom:none;border-radius:0 4px 0 0;}
+  .corner.bl{bottom:14px;left:14px;border-right:none;border-top:none;border-radius:0 0 0 4px;}
+  .corner.br{bottom:14px;right:14px;border-left:none;border-top:none;border-radius:0 0 4px 0;}
+
+  .dz-icon{color:var(--text-dim);margin-bottom:10px;}
+  .dz-title{font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:600;margin:0 0 4px;}
+  .dz-hint{font-size:12px;color:var(--text-dim);font-family:'IBM Plex Mono',monospace;}
+  input[type=file]{display:none;}
+
+  .preview-wrap{position:relative;width:100%;height:100%;min-height:280px;}
+  .preview-wrap img{width:100%;height:100%;object-fit:contain;display:block;background:#000;}
+  .scanline{
+    position:absolute;left:0;width:100%;height:2px;
+    background:linear-gradient(90deg, transparent, var(--scan), transparent);
+    box-shadow:0 0 12px var(--scan);
+    top:0;
+    display:none;
+  }
+  .scanning .scanline{display:block;animation:sweep 1.6s linear infinite;}
+  .scanning .preview-wrap::after{
+    content:"";position:absolute;inset:0;
+    background:linear-gradient(180deg, rgba(69,216,198,0.08), transparent);
+  }
+  @keyframes sweep{0%{top:0;}100%{top:100%;}}
+
+  /* ---- Console readout ---- */
+  .readout{
+    margin-top:18px;
+    border:1px solid var(--line-soft);
+    border-radius:10px;
+    background:var(--panel-2);
+    padding:16px 18px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12.5px;
+    line-height:1.9;
+    color:var(--text-dim);
+    display:none;
+    max-height:180px;
+    overflow-y:auto;
+  }
+  .readout.show{display:block;}
+  .readout .line{opacity:0;animation:fadein .3s forwards;}
+  @keyframes fadein{to{opacity:1;}}
+  .readout .ok{color:var(--scan);}
+
+  /* ---- Verdict banner ---- */
+  .verdict{
+    margin-top:18px;
+    border-radius:10px;
+    padding:16px 18px;
+    display:none;
+    align-items:center;
+    gap:12px;
+    border:1px solid;
+  }
+  .verdict.show{display:flex;}
+  .verdict.clear{background:rgba(95,203,122,0.08);border-color:rgba(95,203,122,0.35);}
+  .verdict.alert{background:rgba(232,91,78,0.1);border-color:rgba(232,91,78,0.4);animation:alertpulse 1.4s infinite;}
+  @keyframes alertpulse{
+    0%,100%{box-shadow:0 0 0 0 rgba(232,91,78,0.25);}
+    50%{box-shadow:0 0 0 8px rgba(232,91,78,0);}
+  }
+  .verdict .badge{
+    font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:13px;
+    padding:5px 10px;border-radius:6px;letter-spacing:0.03em;flex-shrink:0;
+  }
+  .verdict.clear .badge{background:var(--clear);color:#04220C;}
+  .verdict.alert .badge{background:var(--alert);color:#2A0805;}
+  .verdict .msg h3{margin:0 0 2px;font-size:14px;font-family:'Space Grotesk',sans-serif;}
+  .verdict .msg p{margin:0;font-size:12px;color:var(--text-dim);}
+
+  .labels{margin-top:14px;display:none;flex-direction:column;gap:8px;}
+  .labels.show{display:flex;}
+  .label-row{display:flex;align-items:center;gap:10px;font-size:12px;}
+  .label-row .name{width:110px;flex-shrink:0;color:var(--text);font-family:'IBM Plex Mono',monospace;}
+  .bar-track{flex:1;height:6px;background:var(--line-soft);border-radius:4px;overflow:hidden;}
+  .bar-fill{height:100%;border-radius:4px;background:var(--scan);width:0;transition:width .8s ease;}
+  .bar-fill.threat{background:var(--alert);}
+  .label-row .pct{width:42px;text-align:right;color:var(--text-dim);font-family:'IBM Plex Mono',monospace;font-size:11px;}
+
+  .actions{display:flex;gap:10px;margin-top:20px;}
+  button{
+    font-family:'Inter',sans-serif;font-weight:600;font-size:13px;
+    padding:11px 18px;border-radius:8px;border:1px solid var(--line);
+    background:transparent;color:var(--text-dim);cursor:pointer;
+  }
+  button.primary{background:var(--scan);color:#03150F;border-color:var(--scan);}
+  button.primary:disabled{opacity:0.4;cursor:not-allowed;}
+  button:hover:not(:disabled){filter:brightness(1.08);}
+
+  footer{margin-top:22px;font-size:11px;color:var(--text-dim);font-family:'IBM Plex Mono',monospace;text-align:center;max-width:760px;}
+  footer code{color:var(--scan);}
+</style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-mark">C</div>
+      <div class="brand-text">
+        <h1>Checkpoint AI</h1>
+        <p>Airport image screening</p>
+      </div>
+    </div>
+    <div class="status-chip"><span class="dot"></span>SYSTEM ONLINE</div>
+  </div>
+
+  <div class="console">
+    <p class="eyebrow">Step 01 — Submit image</p>
+    <h2>Upload an image for screening</h2>
+    <p class="sub">The image is sent to S3, scanned by Rekognition, and logged automatically. You'll see the result below once analysis completes.</p>
+
+    <div class="dropzone" id="dropzone">
+      <div class="corner tl"></div><div class="corner tr"></div>
+      <div class="corner bl"></div><div class="corner br"></div>
+      <div id="dzEmpty">
+        <svg class="dz-icon" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 16V4M12 4L7 9M12 4l5 5"/><path d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+        <p class="dz-title">Drop image or click to select</p>
+        <p class="dz-hint">JPG · PNG — max 10MB</p>
+      </div>
+      <div class="preview-wrap" id="previewWrap" style="display:none;">
+        <img id="previewImg" alt="Selected image preview">
+        <div class="scanline"></div>
+      </div>
+      <input type="file" id="fileInput" accept="image/png, image/jpeg">
+    </div>
+
+    <div class="readout" id="readout"></div>
+
+    <div class="verdict" id="verdict">
+      <div class="badge" id="verdictBadge">—</div>
+      <div class="msg"><h3 id="verdictTitle"></h3><p id="verdictSub"></p></div>
+    </div>
+
+    <div class="labels" id="labels"></div>
+
+    <div class="actions">
+      <button class="primary" id="scanBtn" disabled>Run screening</button>
+      <button id="resetBtn">Clear</button>
+    </div>
+  </div>
+
+  <footer>
+    Set your API Gateway endpoint in <code>config.js</code> to connect this page to your real S3 → Lambda → Rekognition pipeline. Leave it empty for demo mode.
+  </footer>
+
+<script src="config.js"></script>
+<script>
+// ---- Configure this to point at your API Gateway endpoint that returns a pre-signed S3 URL ----
+const API_ENDPOINT = (window.APP_CONFIG && window.APP_CONFIG.API_ENDPOINT) || ""; // set in config.js
+
+const dropzone   = document.getElementById('dropzone');
+const fileInput  = document.getElementById('fileInput');
+const dzEmpty    = document.getElementById('dzEmpty');
+const previewWrap= document.getElementById('previewWrap');
+const previewImg = document.getElementById('previewImg');
+const scanBtn    = document.getElementById('scanBtn');
+const resetBtn   = document.getElementById('resetBtn');
+const readout    = document.getElementById('readout');
+const verdict    = document.getElementById('verdict');
+const labelsBox  = document.getElementById('labels');
+let selectedFile = null;
+
+dropzone.addEventListener('click', () => fileInput.click());
+dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('drag'); });
+dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag'));
+dropzone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropzone.classList.remove('drag');
+  if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', e => { if (e.target.files.length) handleFile(e.target.files[0]); });
+
+function handleFile(file){
+  if (!file.type.startsWith('image/')) { alert('Please select an image file.'); return; }
+  selectedFile = file;
+  const url = URL.createObjectURL(file);
+  previewImg.src = url;
+  dzEmpty.style.display = 'none';
+  previewWrap.style.display = 'block';
+  scanBtn.disabled = false;
+  readout.classList.remove('show'); readout.innerHTML = '';
+  verdict.classList.remove('show','clear','alert');
+  labelsBox.classList.remove('show'); labelsBox.innerHTML = '';
+}
+
+resetBtn.addEventListener('click', () => {
+  selectedFile = null;
+  fileInput.value = '';
+  dzEmpty.style.display = 'flex';
+  previewWrap.style.display = 'none';
+  dropzone.classList.remove('scanning');
+  scanBtn.disabled = false;
+  readout.classList.remove('show'); readout.innerHTML = '';
+  verdict.classList.remove('show','clear','alert');
+  labelsBox.classList.remove('show'); labelsBox.innerHTML = '';
+});
+
+scanBtn.addEventListener('click', async () => {
+  if (!selectedFile) return;
+  scanBtn.disabled = true;
+  dropzone.classList.add('scanning');
+  readout.classList.add('show');
+  verdict.classList.remove('show');
+  labelsBox.classList.remove('show'); labelsBox.innerHTML = '';
+
+  const steps = [
+    'Requesting pre-signed upload URL...',
+    'Uploading image to S3 bucket...',
+    'S3 event triggered Lambda function',
+    'Invoking Rekognition detect_labels...',
+    'Writing results to DynamoDB...'
+  ];
+  for (let i = 0; i < steps.length; i++){
+    await printLine(steps[i]);
+    await wait(550);
+  }
+
+  let result;
+  if (API_ENDPOINT) {
+    // Real pipeline: upload to S3 via pre-signed URL, then poll your API/DynamoDB for the result.
+    try {
+      result = await runRealUpload(selectedFile);
+    } catch (err) {
+      await printLine('ERROR: ' + err.message, true);
+      dropzone.classList.remove('scanning');
+      scanBtn.disabled = false;
+      return;
+    }
+  } else {
+    // Demo mode — no backend configured, simulate a result so the UI is fully explorable.
+    result = simulateResult(selectedFile.name);
+  }
+
+  await printLine('Analysis complete.', true);
+  dropzone.classList.remove('scanning');
+  showVerdict(result);
+  scanBtn.disabled = false;
+});
+
+function printLine(text, ok=false){
+  return new Promise(resolve => {
+    const div = document.createElement('div');
+    div.className = 'line' + (ok ? ' ok' : '');
+    div.textContent = '> ' + text;
+    readout.appendChild(div);
+    readout.scrollTop = readout.scrollHeight;
+    resolve();
+  });
+}
+function wait(ms){ return new Promise(r => setTimeout(r, ms)); }
+
+async function runRealUpload(file){
+  const res = await fetch(`${API_ENDPOINT}?filename=${encodeURIComponent(file.name)}`);
+  const { uploadUrl } = await res.json();
+  await fetch(uploadUrl, { method: 'PUT', body: file });
+
+  // Poll the get-scan-result endpoint until Rekognition + DynamoDB have written the result.
+  const RESULT_ENDPOINT = API_ENDPOINT.replace('get-upload-url', 'get-scan-result');
+  const maxAttempts = 15; // ~22 seconds max wait
+
+  for (let i = 0; i < maxAttempts; i++) {
+    await wait(1500);
+    const r = await fetch(`${RESULT_ENDPOINT}?imageId=${encodeURIComponent(file.name)}`);
+    const data = await r.json();
+    if (data.status === 'done') {
+      return {
+        weaponDetected: data.weaponDetected,
+        labels: data.labels.map(l => ({ name: l.Name, confidence: Math.round(parseFloat(l.Confidence)) }))
+      };
+    }
+  }
+
+  throw new Error('Scan result not ready — try again in a moment');
+}
+
+function simulateResult(filename){
+  const flagged = /gun|knife|weapon|blade/i.test(filename);
+  return flagged
+    ? { weaponDetected: true, labels: [
+        { name: 'Weapon', confidence: 94 },
+        { name: 'Firearm', confidence: 89 },
+        { name: 'Person', confidence: 97 }
+      ]}
+    : { weaponDetected: false, labels: [
+        { name: 'Luggage', confidence: 98 },
+        { name: 'Person', confidence: 95 },
+        { name: 'Clothing', confidence: 91 }
+      ]};
+}
+
+function showVerdict(result){
+  verdict.classList.add('show', result.weaponDetected ? 'alert' : 'clear');
+  document.getElementById('verdictBadge').textContent = result.weaponDetected ? 'ALERT' : 'CLEAR';
+  document.getElementById('verdictTitle').textContent = result.weaponDetected
+    ? 'Weapon detected — SNS alert sent'
+    : 'No threat detected';
+  document.getElementById('verdictSub').textContent = result.weaponDetected
+    ? 'Security team notified. Result logged to DynamoDB.'
+    : 'Image cleared. Result logged to DynamoDB.';
+
+  labelsBox.classList.add('show');
+  result.labels.forEach(l => {
+    const row = document.createElement('div');
+    row.className = 'label-row';
+    row.innerHTML = `
+      <span class="name">${l.name}</span>
+      <span class="bar-track"><span class="bar-fill${result.weaponDetected && /weapon|firearm|gun|knife/i.test(l.name) ? ' threat' : ''}" style="width:${l.confidence}%"></span></span>
+      <span class="pct">${l.confidence}%</span>`;
+    labelsBox.appendChild(row);
+  });
+}
+</script>
+</body>
+</html>
