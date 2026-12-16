@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Wedding Planner - download your wedding invitation.">
+  <title>Wedding Planner</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <main class="card">
+    <p class="subtitle">Wedding Planner</p>
+    <h1>You're Invited</h1>
+    <div class="divider"></div>
+    <p class="message">
+      We would be honored to have you celebrate this special day with us.
+      Please download the invitation below for all the details.
+    </p>
+
+    <!--
+      Replace the href below with your actual S3 object URL.
+      Example: https://your-bucket-name.s3.ap-south-1.amazonaws.com/wedding-invitation.pdf
+    -->
+    <a href="https://your-bucket-name.s3.amazonaws.com/wedding-invitation.pdf"
+       class="download-btn"
+       download="Wedding-Invitation.pdf">
+       Download Invitation (PDF)
+    </a>
+
+    <p class="footnote">Tap the button above to save the invitation to your device.</p>
+  </main>
+
+</body>
+</html>
