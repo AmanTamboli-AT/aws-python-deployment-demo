@@ -1,0 +1,4 @@
+*.pem
+*.ppk
+.env
+.DS_Store
