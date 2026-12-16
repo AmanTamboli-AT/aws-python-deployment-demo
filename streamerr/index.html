@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STREAMR — Watch Anywhere</title>
+<style>
+  :root{
+    --bg: #0b0b0d;
+    --bg-elevated: #141417;
+    --card-bg: #1a1a1e;
+    --accent: #e50914;
+    --accent-hover: #ff1f2b;
+    --text-primary: #f5f5f1;
+    --text-secondary: #a8a8ab;
+    --text-muted: #6f6f74;
+    --border: rgba(255,255,255,0.08);
+  }
+
+  *{ margin:0; padding:0; box-sizing:border-box; }
+
+  html{ scroll-behavior:smooth; }
+
+  body{
+    background: var(--bg);
+    color: var(--text-primary);
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow-x:hidden;
+  }
+
+  /* ---------- NAVBAR ---------- */
+  .navbar{
+    position: fixed;
+    top:0; left:0; right:0;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding: 18px 48px;
+    z-index: 100;
+    transition: background .35s ease, box-shadow .35s ease;
+  }
+  .navbar.scrolled{
+    background: var(--bg);
+    box-shadow: 0 2px 18px rgba(0,0,0,.5);
+  }
+  .brand{
+    color: var(--accent);
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor:default;
+  }
+  .nav-links{
+    display:flex;
+    gap: 28px;
+    list-style:none;
+  }
+  .nav-links li a{
+    color: var(--text-secondary);
+    text-decoration:none;
+    font-size: 14px;
+    font-weight: 500;
+    transition: color .2s ease;
+  }
+  .nav-links li a:hover{ color: var(--text-primary); }
+  .nav-links li a.active{ color: var(--text-primary); font-weight:700; }
+
+  /* ---------- HERO ---------- */
+  .hero{
+    position: relative;
+    height: 88vh;
+    min-height: 520px;
+    display:flex;
+    align-items:flex-end;
+    padding: 0 48px 90px;
+    background:
+      linear-gradient(180deg, rgba(11,11,13,0.15) 0%, rgba(11,11,13,0.55) 55%, var(--bg) 100%),
+      radial-gradient(ellipse at 30% 20%, rgba(229,9,20,0.18), transparent 55%),
+      linear-gradient(120deg, #1c1c22, #0b0b0d 70%);
+  }
+  .hero-content{ max-width: 620px; }
+  .hero-badge{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    background: rgba(229,9,20,0.15);
+    color: var(--accent);
+    border: 1px solid rgba(229,9,20,0.4);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    padding: 6px 12px;
+    border-radius: 3px;
+    margin-bottom: 20px;
+  }
+  .hero-title{
+    font-size: 56px;
+    font-weight: 800;
+    line-height: 1.05;
+    margin-bottom: 18px;
+    letter-spacing: -1px;
+  }
+  .hero-desc{
+    font-size: 16px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    margin-bottom: 28px;
+    max-width: 480px;
+  }
+  .hero-actions{ display:flex; gap:14px; }
+  .btn{
+    display:inline-flex;
+    align-items:center;
+    gap:10px;
+    padding: 13px 26px;
+    border-radius: 4px;
+    font-size: 15px;
+    font-weight: 700;
+    border: none;
+    cursor:pointer;
+    transition: transform .15s ease, background .2s ease, opacity .2s ease;
+  }
+  .btn:active{ transform: scale(.97); }
+  .btn-primary{ background: var(--text-primary); color: #111; }
+  .btn-primary:hover{ background: #d8d8d3; }
+  .btn-secondary{ background: rgba(115,115,120,0.4); color: var(--text-primary); }
+  .btn-secondary:hover{ background: rgba(115,115,120,0.6); }
+  .btn svg{ width:18px; height:18px; }
+
+  /* ---------- ROWS / GRID ---------- */
+  .row-section{ padding: 8px 48px 40px; }
+  .row-heading{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    margin-bottom: 18px;
+  }
+  .row-heading h2{
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+  }
+  .row-heading span{
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  .video-grid{
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+  }
+
+  .video-card{
+    position: relative;
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--card-bg);
+    aspect-ratio: 16/9;
+    cursor:pointer;
+    transform: scale(1);
+    transition: transform .3s cubic-bezier(.2,.8,.3,1), box-shadow .3s ease, z-index 0s;
+    border: 1px solid var(--border);
+  }
+  .video-card:hover{
+    transform: scale(1.06);
+    box-shadow: 0 18px 40px rgba(0,0,0,.65);
+    z-index: 5;
+  }
+  .video-card img{
+    width:100%;
+    height:100%;
+    object-fit: cover;
+    display:block;
+    transition: filter .3s ease;
+  }
+  .video-card:hover img{ filter: brightness(.55); }
+
+  .card-overlay{
+    position:absolute;
+    inset:0;
+    display:flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items:center;
+    opacity: 0;
+    transition: opacity .25s ease;
+  }
+  .video-card:hover .card-overlay{ opacity: 1; }
+
+  .play-btn{
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.92);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    box-shadow: 0 6px 20px rgba(0,0,0,.5);
+    transform: scale(.8);
+    transition: transform .25s ease, background .2s ease;
+  }
+  .video-card:hover .play-btn{ transform: scale(1); }
+  .play-btn:hover{ background: #fff; }
+  .play-btn svg{ width:22px; height:22px; margin-left:3px; fill:#111; }
+
+  .card-meta{
+    position:absolute;
+    left:0; right:0; bottom:0;
+    padding: 12px 14px 10px;
+    background: linear-gradient(0deg, rgba(0,0,0,0.85), transparent);
+  }
+  .card-title{
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 3px;
+  }
+  .card-sub{
+    font-size: 11.5px;
+    color: var(--text-secondary);
+  }
+
+  .card-badge{
+    position:absolute;
+    top:10px;
+    left:10px;
+    background: var(--accent);
+    color:#fff;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .5px;
+    padding: 3px 7px;
+    border-radius: 3px;
+    text-transform: uppercase;
+  }
+
+  /* ---------- LIGHTBOX PLAYER ---------- */
+  .lightbox{
+    position: fixed;
+    inset:0;
+    background: rgba(0,0,0,0.92);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    z-index: 1000;
+    padding: 40px;
+  }
+  .lightbox.open{ display:flex; }
+  .lightbox-inner{
+    width: 100%;
+    max-width: 960px;
+    position: relative;
+  }
+  .lightbox video{
+    width:100%;
+    max-height: 78vh;
+    border-radius: 6px;
+    background:#000;
+    display:block;
+  }
+  .lightbox-close{
+    position:absolute;
+    top:-46px;
+    right:0;
+    width:36px;
+    height:36px;
+    border-radius:50%;
+    background: rgba(255,255,255,0.1);
+    border:none;
+    color: var(--text-primary);
+    font-size: 20px;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    transition: background .2s ease;
+  }
+  .lightbox-close:hover{ background: rgba(255,255,255,0.25); }
+  .lightbox-title{
+    color: var(--text-primary);
+    font-size: 18px;
+    font-weight: 700;
+    margin-top: 14px;
+  }
+
+  /* ---------- FOOTER ---------- */
+  footer{
+    padding: 50px 48px 60px;
+    color: var(--text-muted);
+    font-size: 13px;
+    border-top: 1px solid var(--border);
+    margin-top: 40px;
+  }
+
+  /* ---------- RESPONSIVE ---------- */
+  @media (max-width: 1100px){
+    .video-grid{ grid-template-columns: repeat(2, 1fr); }
+    .hero-title{ font-size: 42px; }
+  }
+  @media (max-width: 600px){
+    .navbar{ padding: 14px 20px; }
+    .nav-links{ display:none; }
+    .hero{ padding: 0 20px 60px; }
+    .row-section{ padding: 8px 20px 30px; }
+    .video-grid{ grid-template-columns: 1fr; }
+    .hero-title{ font-size: 32px; }
+  }
+</style>
+</head>
+<body>
+
+  <nav class="navbar" id="navbar">
+    <div class="brand">STREAMR</div>
+    <ul class="nav-links">
+      <li><a href="#" class="active">Home</a></li>
+      <li><a href="#library">My List</a></li>
+      <li><a href="#library">New &amp; Popular</a></li>
+    </ul>
+  </nav>
+
+  <!-- ============ HERO ============ -->
+  <section class="hero">
+    <div class="hero-content">
+      <div class="hero-badge">Featured</div>
+      <h1 class="hero-title">Your Uploads. One Screen.</h1>
+      <p class="hero-desc">
+        Every video in your S3 bucket, streamed straight to the browser —
+        no downloads, no waiting. Pick a title below and hit play.
+      </p>
+      <div class="hero-actions">
+        <button class="btn btn-primary" onclick="playVideo(0)">
+          <svg viewBox="0 0 24 24"><path fill="#111" d="M8 5v14l11-7z"/></svg>
+          Play
+        </button>
+        <button class="btn btn-secondary" onclick="document.getElementById('library').scrollIntoView()">
+          More Info
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ VIDEO ROW ============ -->
+  <section class="row-section" id="library">
+    <div class="row-heading">
+      <h2>Uploaded to Your Bucket</h2>
+      <span>4 videos</span>
+    </div>
+
+    <div class="video-grid" id="videoGrid"><!-- cards injected by JS --></div>
+  </section>
+
+  <!-- ============ LIGHTBOX PLAYER ============ -->
+  <div class="lightbox" id="lightbox">
+    <div class="lightbox-inner">
+      <button class="lightbox-close" onclick="closeLightbox()">✕</button>
+      <video id="lightboxVideo" controls autoplay></video>
+      <div class="lightbox-title" id="lightboxTitle"></div>
+    </div>
+  </div>
+
+  <footer>
+    © 2026 STREAMR — built for demo purposes. Replace the sample media below with your own S3 objects.
+  </footer>
+
+<script>
+  /* =========================================================
+     S3 BUCKET SETTINGS — edit these two lines only
+     ---------------------------------------------
+     BUCKET_NAME -> your bucket name
+     REGION      -> your bucket's AWS region.
+                    Use "" (empty string) if your bucket is in us-east-1,
+                    otherwise put the region code, e.g. "ap-south-1"
+     ========================================================= */
+  const BUCKET_NAME = "streamerr";
+  const REGION = "";               // e.g. "ap-south-1", or "" for us-east-1
+  const VIDEO_PREFIX = "videos/";  // folder where your videos live
+  const THUMB_PREFIX = "thumbs/";  // folder where matching thumbnails live
+
+  const BASE_URL = REGION
+    ? `https://${BUCKET_NAME}.s3.${REGION}.amazonaws.com`
+    : `https://${BUCKET_NAME}.s3.amazonaws.com`;
+
+  // Turns "videos/my-clip.mp4" into a readable title: "My Clip"
+  function filenameToTitle(key) {
+    const name = key.split('/').pop().replace(/\.[^/.]+$/, '');
+    return name.replace(/[-_]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+  }
+
+  // Given "videos/my-clip.mp4", guesses "thumbs/my-clip.jpg"
+  function guessPoster(key) {
+    const base = key.split('/').pop().replace(/\.[^/.]+$/, '');
+    return `${BASE_URL}/${THUMB_PREFIX}${base}.jpg`;
+  }
+
+  const grid = document.getElementById('videoGrid');
+  let videos = [];
+
+  async function loadVideosFromS3() {
+    try {
+      const listUrl = `${BASE_URL}/?list-type=2&prefix=${encodeURIComponent(VIDEO_PREFIX)}`;
+      const res = await fetch(listUrl);
+      if (!res.ok) throw new Error(`S3 list request failed: ${res.status}`);
+
+      const xmlText = await res.text();
+      const xml = new DOMParser().parseFromString(xmlText, 'application/xml');
+      const keys = Array.from(xml.getElementsByTagName('Key'))
+        .map(node => node.textContent)
+        .filter(key => /\.(mp4|mov|webm|m4v)$/i.test(key)); // only actual video files, skip the folder marker itself
+
+      videos = keys.map(key => ({
+        title: filenameToTitle(key),
+        sub: "Uploaded • S3",
+        poster: guessPoster(key),
+        src: `${BASE_URL}/${key}`
+      }));
+
+      if (videos.length === 0) {
+        grid.innerHTML = `<p style="color:var(--text-muted);">No videos found in s3://${BUCKET_NAME}/${VIDEO_PREFIX} — check the folder path or bucket permissions.</p>`;
+        return;
+      }
+
+      renderVideos();
+    } catch (err) {
+      console.error(err);
+      grid.innerHTML = `<p style="color:var(--text-muted);">Couldn't load videos from S3. Check that the bucket policy allows s3:ListBucket and s3:GetObject, and that CORS is enabled. (${err.message})</p>`;
+    }
+  }
+
+  function renderVideos() {
+    grid.innerHTML = '';
+    videos.forEach((v, i) => {
+      const card = document.createElement('div');
+      card.className = 'video-card';
+      card.onclick = () => playVideo(i);
+      card.innerHTML = `
+        <span class="card-badge">HD</span>
+        <img src="${v.poster}" alt="${v.title}" loading="lazy" onerror="this.src='https://picsum.photos/seed/${encodeURIComponent(v.title)}/500/281'">
+        <div class="card-overlay">
+          <div class="play-btn">
+            <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          </div>
+        </div>
+        <div class="card-meta">
+          <div class="card-title">${v.title}</div>
+        <div class="card-sub">${v.sub}</div>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+  }
+
+  // kick things off — fetch the live video list from S3
+  loadVideosFromS3();
+
+  function playVideo(index){
+    const v = videos[index];
+    const lightbox = document.getElementById('lightbox');
+    const player = document.getElementById('lightboxVideo');
+    const titleEl = document.getElementById('lightboxTitle');
+    player.src = v.src;
+    titleEl.textContent = v.title;
+    lightbox.classList.add('open');
+    player.play().catch(()=>{ /* autoplay may be blocked until user interacts */ });
+  }
+
+  function closeLightbox(){
+    const lightbox = document.getElementById('lightbox');
+    const player = document.getElementById('lightboxVideo');
+    player.pause();
+    player.currentTime = 0;
+    player.src = '';
+    lightbox.classList.remove('open');
+  }
+
+  // close lightbox on background click or Escape key
+  document.getElementById('lightbox').addEventListener('click', (e) => {
+    if(e.target.id === 'lightbox') closeLightbox();
+  });
+  document.addEventListener('keydown', (e) => {
+    if(e.key === 'Escape') closeLightbox();
+  });
+
+  // navbar background on scroll
+  window.addEventListener('scroll', () => {
+    document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 20);
+  });
+</script>
+
+</body>
+</html>
