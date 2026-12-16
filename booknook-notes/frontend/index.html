@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>BookNook Notes</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Georgia', 'Times New Roman', serif;
+    max-width: 700px;
+    margin: 0 auto;
+    padding: 20px;
+    background: #f6f1e7;
+    color: #3b2a1a;
+  }
+
+  /* ---------- Header ---------- */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 15px;
+    background: linear-gradient(135deg, #7b4b27, #5a3418);
+    color: #f6f1e7;
+    padding: 20px 15px;
+    border-radius: 10px;
+    margin-bottom: 25px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+  }
+  .header h1 { margin: 0; font-size: 28px; letter-spacing: 1px; }
+  .header p { margin: 2px 0 0; font-size: 13px; opacity: 0.85; font-style: italic; }
+
+  /* ---------- Search bar ---------- */
+  .search-bar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+  .search-bar input {
+    flex: 1;
+    padding: 10px 12px;
+    font-size: 15px;
+    border: 1px solid #b89b73;
+    border-radius: 6px;
+    font-family: inherit;
+    background: #fffdf8;
+  }
+
+  /* ---------- Compose box ---------- */
+  .compose { margin-bottom: 10px; }
+  textarea {
+    width: 100%;
+    height: 110px;
+    padding: 12px;
+    font-size: 16px;
+    font-family: inherit;
+    border: 1px solid #b89b73;
+    border-radius: 6px;
+    background: #fffdf8;
+  }
+
+  /* ---------- Buttons ---------- */
+  button {
+    padding: 9px 18px;
+    font-size: 15px;
+    cursor: pointer;
+    border: none;
+    border-radius: 6px;
+    font-family: inherit;
+    transition: transform 0.05s ease-in-out;
+  }
+  button:active { transform: scale(0.97); }
+  #addBtn { background: #7b4b27; color: #fff; margin-top: 10px; }
+  #searchBtn { background: #a9762f; color: #fff; }
+  #showAllBtn { background: #5a3418; color: #fff; }
+
+  #status { margin-top: 10px; font-weight: bold; min-height: 18px; }
+
+  /* ---------- Notes list ---------- */
+  #notesList { margin-top: 22px; }
+  .note-card {
+    background: #fffdf8;
+    border-left: 5px solid #a9762f;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+    border-radius: 6px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+  .note-text { white-space: pre-wrap; margin-bottom: 6px; line-height: 1.4; }
+  .note-timestamp { font-size: 12px; color: #8a7860; margin-bottom: 8px; }
+  .note-edit-area {
+    width: 100%; height: 80px; padding: 8px; font-size: 15px;
+    font-family: inherit; margin-bottom: 8px; border: 1px solid #b89b73; border-radius: 6px;
+  }
+  .btn-edit { background: #e7dcc4; color: #3b2a1a; }
+  .btn-delete { background: #e8b9ae; color: #4a1c11; }
+  .btn-save { background: #bcd9b0; color: #1f3a14; }
+  .btn-cancel { background: #e7dcc4; color: #3b2a1a; }
+</style>
+</head>
+<body>
+
+  <div class="header">
+    <!-- Hand-drawn library / bookshelf illustration (no external image dependency) -->
+    <svg width="70" height="70" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <rect x="5" y="15" width="90" height="70" rx="4" fill="#3b2a1a"/>
+      <rect x="10" y="20" width="14" height="60" fill="#d98c3a"/>
+      <rect x="26" y="20" width="10" height="60" fill="#c96f3e"/>
+      <rect x="38" y="20" width="16" height="60" fill="#e0a458"/>
+      <rect x="56" y="20" width="12" height="60" fill="#c96f3e"/>
+      <rect x="70" y="20" width="10" height="60" fill="#d98c3a"/>
+      <rect x="82" y="20" width="8" height="60" fill="#e0a458"/>
+      <rect x="0" y="82" width="100" height="8" rx="2" fill="#5a3418"/>
+    </svg>
+    <div>
+      <h1>BookNook Notes</h1>
+      <p>Your personal shelf of thoughts</p>
+    </div>
+  </div>
+
+  <div class="search-bar">
+    <input id="searchInput" type="text" placeholder="Search your notes...">
+    <button id="searchBtn" onclick="doSearch()">Search</button>
+    <button id="showAllBtn" onclick="showAll()">Show All</button>
+  </div>
+
+  <div class="compose">
+    <textarea id="noteInput" placeholder="Write your note here..."></textarea><br>
+    <button id="addBtn" onclick="addNote()">Add</button>
+  </div>
+
+  <div id="status"></div>
+  <div id="notesList"></div>
+
+<script>
+  // TODO: replace with your API Gateway Invoke URL + /notes (see README)
+  const API_URL = "https://YOUR-API-ID.execute-api.YOUR-REGION.amazonaws.com/prod/notes";
+
+  function setStatus(msg, color) {
+    const status = document.getElementById('status');
+    status.textContent = msg;
+    status.style.color = color || "#3b2a1a";
+  }
+
+  async function addNote() {
+    const text = document.getElementById('noteInput').value.trim();
+    if (!text) {
+      setStatus("Please write something before clicking Add.", "#a12727");
+      return;
+    }
+    setStatus("Adding note...");
+    try {
+      const response = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ note: text })
+      });
+      const data = await response.json();
+      if (response.ok) {
+        setStatus("Note added successfully!", "#2b6b1f");
+        document.getElementById('noteInput').value = "";
+        showAll();
+      } else {
+        setStatus("Error: " + (data.message || "Something went wrong"), "#a12727");
+      }
+    } catch (err) {
+      setStatus("Error: " + err.message, "#a12727");
+    }
+  }
+
+  async function fetchNotes() {
+    const response = await fetch(API_URL, { method: 'GET' });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.message || "Something went wrong");
+    return data.notes || [];
+  }
+
+  async function showAll() {
+    document.getElementById('searchInput').value = "";
+    setStatus("Loading notes...");
+    try {
+      const notes = await fetchNotes();
+      renderNotes(notes);
+      setStatus("");
+    } catch (err) {
+      setStatus("Error: " + err.message, "#a12727");
+    }
+  }
+
+  async function doSearch() {
+    const query = document.getElementById('searchInput').value.trim().toLowerCase();
+    if (!query) {
+      showAll();
+      return;
+    }
+    setStatus("Searching...");
+    try {
+      const notes = await fetchNotes();
+      const filtered = notes.filter(n => n.text.toLowerCase().includes(query));
+      renderNotes(filtered);
+      setStatus(filtered.length ? `Found ${filtered.length} note(s).` : "No notes matched your search.");
+    } catch (err) {
+      setStatus("Error: " + err.message, "#a12727");
+    }
+  }
+
+  function renderNotes(notes) {
+    const list = document.getElementById('notesList');
+    list.innerHTML = "";
+
+    if (!notes.length) {
+      list.innerHTML = "<p>No notes yet.</p>";
+      return;
+    }
+
+    notes.forEach(note => {
+      const card = document.createElement('div');
+      card.className = 'note-card';
+      card.id = 'note-' + note.id;
+
+      card.innerHTML = `
+        <div class="note-text">${escapeHtml(note.text)}</div>
+        <div class="note-timestamp">${escapeHtml(note.timestamp || '')}</div>
+        <button class="btn-edit" onclick="startEdit('${note.id}')">Edit</button>
+        <button class="btn-delete" onclick="deleteNote('${note.id}')">Delete</button>
+      `;
+      list.appendChild(card);
+    });
+  }
+
+  function startEdit(id) {
+    const card = document.getElementById('note-' + id);
+    const currentText = card.querySelector('.note-text').textContent;
+
+    card.innerHTML = `
+      <textarea class="note-edit-area" id="edit-${id}">${escapeHtml(currentText)}</textarea>
+      <button class="btn-save" onclick="saveEdit('${id}')">Save</button>
+      <button class="btn-cancel" onclick="showAll()">Cancel</button>
+    `;
+  }
+
+  async function saveEdit(id) {
+    const newText = document.getElementById('edit-' + id).value.trim();
+    if (!newText) {
+      setStatus("Note can't be empty.", "#a12727");
+      return;
+    }
+    setStatus("Saving...");
+    try {
+      const response = await fetch(API_URL, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: id, note: newText })
+      });
+      const data = await response.json();
+      if (response.ok) {
+        setStatus("Note updated!", "#2b6b1f");
+        showAll();
+      } else {
+        setStatus("Error: " + (data.message || "Something went wrong"), "#a12727");
+      }
+    } catch (err) {
+      setStatus("Error: " + err.message, "#a12727");
+    }
+  }
+
+  async function deleteNote(id) {
+    if (!confirm("Delete this note?")) return;
+    setStatus("Deleting...");
+    try {
+      const response = await fetch(API_URL, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: id })
+      });
+      const data = await response.json();
+      if (response.ok) {
+        setStatus("Note deleted.", "#2b6b1f");
+        showAll();
+      } else {
+        setStatus("Error: " + (data.message || "Something went wrong"), "#a12727");
+      }
+    } catch (err) {
+      setStatus("Error: " + err.message, "#a12727");
+    }
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+</script>
+</body>
+</html>
